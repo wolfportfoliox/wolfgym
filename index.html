@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WOLF GYM</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red: #ff2a2a;
+  --red-soft: rgba(255,42,42,0.18);
+  --red-glow: rgba(255,42,42,0.12);
+  --yellow: #ffb300;
+  --yellow-soft: rgba(255,179,0,0.18);
+  --yellow-glow: rgba(255,179,0,0.1);
+  --dark: #070709;
+  --dark2: #0e0e12;
+  --dark3: #13131a;
+  --glass: rgba(255,255,255,0.04);
+  --glass-border: rgba(255,255,255,0.08);
+  --text: #e8e8f0;
+  --text-dim: #8888aa;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--dark);
+  color:var(--text);
+  font-family:'Rajdhani',sans-serif;
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* CUSTOM CURSOR */
+.cursor{
+  position:fixed;width:12px;height:12px;background:var(--red);border-radius:50%;
+  pointer-events:none;z-index:99999;transform:translate(-50%,-50%);
+  transition:transform 0.1s,width 0.2s,height 0.2s,background 0.2s;
+  mix-blend-mode:normal;
+  box-shadow:0 0 10px var(--red-soft);
+}
+.cursor-ring{
+  position:fixed;width:32px;height:32px;border:1px solid rgba(255,179,0,0.4);border-radius:50%;
+  pointer-events:none;z-index:99998;transform:translate(-50%,-50%);
+  transition:transform 0.15s ease-out,width 0.3s,height 0.3s;
+}
+body:hover .cursor{opacity:1;}
+
+/* GLOBAL CANVAS BG */
+#globalCanvas{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:0;
+}
+
+/* =================== ENTRY SCREEN =================== */
+#entry{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:var(--dark);overflow:hidden;
+  transition:opacity 1.2s cubic-bezier(0.4,0,0.2,1),filter 1.2s cubic-bezier(0.4,0,0.2,1),transform 1.5s cubic-bezier(0.4,0,0.2,1);
+}
+#entry.exit{opacity:0;filter:blur(20px);transform:scale(1.08);pointer-events:none;}
+
+#entryCanvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;}
+
+.entry-content{
+  position:relative;z-index:10;text-align:center;
+}
+.entry-logo{
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(80px,14vw,180px);
+  letter-spacing:0.15em;
+  line-height:0.9;
+  background:linear-gradient(135deg,#fff 0%,var(--yellow) 40%,var(--red) 80%,#fff 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:logoReveal 1.5s cubic-bezier(0.2,0,0,1) forwards;
+  text-shadow:none;
+  filter:drop-shadow(0 0 30px rgba(255,179,0,0.3));
+}
+@keyframes logoReveal{
+  from{opacity:0;transform:translateY(40px) scale(0.9);filter:drop-shadow(0 0 0px transparent);}
+  to{opacity:1;transform:translateY(0) scale(1);filter:drop-shadow(0 0 30px rgba(255,179,0,0.3));}
+}
+.entry-subtitle{
+  font-size:clamp(14px,2vw,18px);
+  color:var(--text-dim);
+  letter-spacing:0.2em;
+  margin:20px auto 40px;
+  max-width:500px;
+  line-height:1.6;
+  animation:fadeUp 1.8s 0.4s both;
+}
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(20px);}
+  to{opacity:1;transform:translateY(0);}
+}
+.btn-muscle{
+  font-family:'Orbitron',monospace;
+  font-size:15px;font-weight:700;
+  letter-spacing:0.35em;
+  padding:18px 60px;
+  background:transparent;
+  border:1px solid var(--yellow);
+  color:var(--yellow);
+  cursor:none;
+  position:relative;overflow:hidden;
+  transition:all 0.4s;
+  animation:fadeUp 2s 0.7s both;
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
+}
+.btn-muscle::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--yellow),var(--red));
+  transform:translateX(-100%);transition:transform 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.btn-muscle:hover::before{transform:translateX(0);}
+.btn-muscle:hover{color:#000;border-color:transparent;}
+.btn-muscle span{position:relative;z-index:1;}
+
+/* ENTRY PARTICLES */
+.entry-particles{
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;
+}
+.ep{
+  position:absolute;border-radius:50%;
+  animation:float-p linear infinite;
+  opacity:0;
+}
+@keyframes float-p{
+  0%{opacity:0;transform:translateY(0) scale(1);}
+  10%{opacity:1;}
+  90%{opacity:0.5;}
+  100%{opacity:0;transform:translateY(-80vh) scale(0.5);}
+}
+
+/* GRADIENT OVERLAY ENTRY */
+.entry-gradient{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 50% at 50% 80%,rgba(255,42,42,0.08) 0%,transparent 70%),
+             radial-gradient(ellipse 40% 30% at 80% 20%,rgba(255,179,0,0.06) 0%,transparent 60%);
+  pointer-events:none;
+}
+
+/* =================== NAVBAR =================== */
+nav{
+  position:fixed;top:0;left:0;width:100%;z-index:500;
+  padding:20px 40px;display:flex;justify-content:center;align-items:center;
+  background:rgba(7,7,9,0.6);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--glass-border);
+  transform:translateY(-100%);
+  transition:transform 0.6s cubic-bezier(0.4,0,0.2,1);
+}
+nav.visible{transform:translateY(0);}
+.nav-links{display:flex;gap:40px;list-style:none;}
+.nav-links a{
+  font-family:'Orbitron',monospace;
+  font-size:11px;font-weight:700;
+  letter-spacing:0.3em;
+  color:var(--text-dim);text-decoration:none;
+  position:relative;transition:color 0.3s;
+  cursor:none;
+}
+.nav-links a::after{
+  content:'';position:absolute;bottom:-4px;left:0;width:0;height:1px;
+  background:var(--yellow);transition:width 0.3s;
+}
+.nav-links a:hover{color:var(--yellow);}
+.nav-links a:hover::after{width:100%;}
+
+/* =================== MAIN CONTENT =================== */
+main{position:relative;z-index:10;}
+
+/* =================== SECTIONS =================== */
+section{
+  position:relative;min-height:100vh;
+  padding:120px 60px;
+  overflow:hidden;
+}
+.section-inner{position:relative;z-index:2;max-width:1200px;margin:0 auto;}
+
+/* Section headings */
+.s-label{
+  font-family:'Orbitron',monospace;
+  font-size:11px;letter-spacing:0.4em;
+  color:var(--yellow);
+  margin-bottom:12px;
+  opacity:0;transform:translateY(16px);
+  transition:all 0.7s;
+}
+.s-label.visible{opacity:1;transform:translateY(0);}
+.s-title{
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(48px,7vw,90px);
+  line-height:0.95;letter-spacing:0.05em;
+  color:#fff;
+  opacity:0;transform:translateY(24px);
+  transition:all 0.8s 0.1s;
+}
+.s-title.visible{opacity:1;transform:translateY(0);}
+.s-title span{
+  background:linear-gradient(90deg,var(--red),var(--yellow));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+
+/* =================== HOME =================== */
+#home{
+  display:flex;align-items:center;
+  min-height:100vh;padding-top:100px;
+}
+.home-text{
+  max-width:620px;
+  opacity:0;transform:translateX(-40px);
+  transition:all 1s 0.3s;
+}
+.home-text.visible{opacity:1;transform:translateX(0);}
+.home-headline{
+  font-family:'Bebas Neue',cursive;
+  font-size:clamp(52px,8vw,110px);
+  line-height:0.92;letter-spacing:0.04em;
+  margin-bottom:24px;
+}
+.home-headline .line1{color:#fff;}
+.home-headline .wolf{
+  background:linear-gradient(90deg,var(--yellow),var(--red));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.home-body{
+  font-size:17px;line-height:1.7;color:var(--text-dim);
+  margin-bottom:40px;max-width:480px;letter-spacing:0.02em;
+}
+.home-character{
+  position:absolute;right:-40px;top:50%;transform:translateY(-50%);
+  width:55%;max-width:700px;pointer-events:none;
+  opacity:0;transition:opacity 1.5s 0.5s;
+}
+.home-character.visible{opacity:1;}
+
+/* Feature cards */
+.feature-cards{
+  display:flex;gap:20px;margin-top:50px;flex-wrap:wrap;
+}
+.fcard{
+  flex:1;min-width:160px;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(10px);
+  padding:24px 20px;
+  position:relative;overflow:hidden;
+  transition:transform 0.4s,box-shadow 0.4s;
+  clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));
+  opacity:0;transform:translateY(30px);
+  cursor:none;
+}
+.fcard.visible{opacity:1;transform:translateY(0);}
+.fcard::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--red-soft),transparent,var(--yellow-soft));
+  opacity:0;transition:opacity 0.4s;
+}
+.fcard:hover{transform:translateY(-8px);box-shadow:0 20px 40px rgba(255,42,42,0.1);}
+.fcard:hover::before{opacity:1;}
+.fcard-icon{font-size:28px;margin-bottom:12px;position:relative;z-index:1;}
+.fcard-title{
+  font-family:'Orbitron',monospace;
+  font-size:11px;font-weight:700;letter-spacing:0.2em;color:var(--yellow);
+  position:relative;z-index:1;
+}
+
+/* =================== MEMBERSHIP =================== */
+#membership{background:var(--dark2);}
+.membership-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:20px;margin-top:50px;
+}
+.mcard{
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(12px);
+  padding:36px 28px;
+  position:relative;overflow:hidden;
+  transition:transform 0.4s,border-color 0.4s,box-shadow 0.4s;
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);
+  opacity:0;transform:translateY(40px);
+  cursor:none;
+}
+.mcard.visible{opacity:1;transform:translateY(0);}
+.mcard:hover{
+  transform:translateY(-10px);
+  border-color:rgba(255,179,0,0.3);
+  box-shadow:0 20px 60px rgba(255,179,0,0.1),0 0 0 1px rgba(255,179,0,0.15);
+}
+.mcard.featured{
+  border-color:rgba(255,179,0,0.25);
+  background:linear-gradient(135deg,rgba(255,179,0,0.06),rgba(255,42,42,0.04));
+}
+.mcard-badge{
+  font-family:'Orbitron',monospace;
+  font-size:9px;letter-spacing:0.3em;
+  color:var(--dark);background:var(--yellow);
+  padding:4px 10px;display:inline-block;
+  margin-bottom:16px;
+}
+.mcard-period{
+  font-family:'Bebas Neue',cursive;
+  font-size:34px;letter-spacing:0.08em;color:#fff;
+  margin-bottom:8px;
+}
+.mcard-price{
+  font-family:'Orbitron',monospace;
+  font-size:32px;font-weight:900;
+  color:var(--yellow);
+  margin-bottom:4px;
+}
+.mcard-price span{font-size:16px;color:var(--text-dim);}
+.mcard-cardio{
+  font-size:13px;color:var(--text-dim);
+  margin-bottom:20px;letter-spacing:0.05em;
+}
+.mcard-cardio strong{color:var(--red);}
+.mcard-divider{height:1px;background:var(--glass-border);margin:16px 0;}
+.mcard-feature{
+  font-size:13px;color:var(--text-dim);
+  padding:6px 0;display:flex;align-items:center;gap:8px;
+}
+.mcard-feature::before{content:'◆';color:var(--yellow);font-size:8px;}
+
+/* Timing */
+.timing-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:20px;margin-top:30px;
+}
+.timing-card{
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  padding:24px;
+  opacity:0;transform:translateY(20px);
+  transition:all 0.6s;
+}
+.timing-card.visible{opacity:1;transform:translateY(0);}
+.timing-card h4{
+  font-family:'Orbitron',monospace;
+  font-size:12px;letter-spacing:0.25em;
+  color:var(--yellow);margin-bottom:10px;
+}
+.timing-card p{font-size:14px;color:var(--text-dim);line-height:1.6;}
+
+/* Promo */
+.promo-box{
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  padding:30px;margin-top:30px;
+  display:flex;gap:16px;flex-wrap:wrap;align-items:center;
+  opacity:0;transform:translateY(20px);
+  transition:all 0.7s 0.2s;
+}
+.promo-box.visible{opacity:1;transform:translateY(0);}
+.promo-input{
+  flex:1;min-width:200px;
+  background:rgba(255,255,255,0.05);
+  border:1px solid var(--glass-border);
+  color:var(--text);
+  padding:14px 20px;
+  font-family:'Rajdhani',sans-serif;
+  font-size:15px;letter-spacing:0.1em;
+  outline:none;
+  transition:border-color 0.3s;
+}
+.promo-input:focus{border-color:rgba(255,179,0,0.4);}
+.promo-input::placeholder{color:var(--text-dim);}
+.btn-promo{
+  font-family:'Orbitron',monospace;
+  font-size:11px;font-weight:700;letter-spacing:0.25em;
+  padding:14px 28px;
+  background:linear-gradient(135deg,var(--red),var(--yellow));
+  color:#000;border:none;cursor:none;
+  transition:opacity 0.3s,transform 0.3s;
+  white-space:nowrap;
+}
+.btn-promo:hover{opacity:0.85;transform:scale(0.98);}
+.promo-result{
+  font-family:'Orbitron',monospace;
+  font-size:12px;letter-spacing:0.2em;
+  color:var(--yellow);
+  width:100%;display:none;padding-top:8px;
+}
+
+/* =================== SERVICES =================== */
+#services{background:var(--dark);}
+.services-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:24px;margin-top:50px;
+}
+.scard{
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(10px);
+  padding:36px 30px;
+  position:relative;overflow:hidden;
+  transition:transform 0.4s,box-shadow 0.4s,border-color 0.4s;
+  cursor:none;
+  opacity:0;transform:translateY(30px);
+}
+.scard.visible{opacity:1;transform:translateY(0);}
+.scard::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--red),var(--yellow));
+  transform:scaleX(0);transform-origin:left;
+  transition:transform 0.4s;
+}
+.scard:hover::after{transform:scaleX(1);}
+.scard:hover{
+  transform:translateY(-10px);
+  box-shadow:0 24px 48px rgba(255,42,42,0.08);
+  border-color:rgba(255,42,42,0.2);
+}
+.scard-icon{
+  font-size:40px;margin-bottom:20px;display:block;
+  filter:drop-shadow(0 0 8px rgba(255,179,0,0.3));
+}
+.scard-title{
+  font-family:'Orbitron',monospace;
+  font-size:13px;font-weight:700;letter-spacing:0.2em;
+  color:#fff;margin-bottom:12px;
+}
+.scard-text{font-size:14px;color:var(--text-dim);line-height:1.65;}
+
+/* =================== PRODUCTS =================== */
+#products{background:var(--dark2);}
+.products-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:24px;margin-top:50px;
+}
+.pcard{
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  overflow:hidden;
+  transition:transform 0.4s,box-shadow 0.4s;
+  cursor:none;
+  opacity:0;transform:translateY(30px);
+}
+.pcard.visible{opacity:1;transform:translateY(0);}
+.pcard:hover{transform:translateY(-8px);box-shadow:0 20px 50px rgba(255,42,42,0.12);}
+.pcard-img{
+  width:100%;height:260px;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+  background:radial-gradient(ellipse 80% 80% at 50% 40%, #101018 0%, #07070c 60%, #050508 100%);
+  border-bottom:1px solid rgba(255,255,255,0.04);
+}
+.pcard-img img{
+  width:auto;
+  height:220px;
+  max-width:90%;
+  object-fit:contain;
+  object-position:center;
+  position:relative;z-index:2;
+  transition:transform 0.5s cubic-bezier(0.4,0,0.2,1),filter 0.5s;
+  filter:drop-shadow(0 10px 28px rgba(0,0,0,0.8)) drop-shadow(0 2px 6px rgba(0,0,0,0.6));
+}
+.pcard:hover .pcard-img img{
+  transform:scale(1.08) translateY(-6px);
+  filter:
+    drop-shadow(0 18px 36px rgba(0,0,0,0.7))
+    drop-shadow(0 0 20px rgba(255,179,0,0.15))
+    drop-shadow(0 0 8px rgba(255,42,42,0.08));
+}
+/* Bottom fade into card body */
+.pcard-img::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:70px;
+  background:linear-gradient(to top,rgba(14,14,18,1) 0%,rgba(14,14,18,0.5) 60%,transparent 100%);
+  pointer-events:none;z-index:3;
+}
+/* Ambient radial glow behind product image */
+.pcard-img::before{
+  content:'';position:absolute;
+  width:180px;height:180px;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle,rgba(255,179,0,0.07) 0%,rgba(255,42,42,0.04) 40%,transparent 70%);
+  border-radius:50%;
+  z-index:1;
+  pointer-events:none;
+  transition:opacity 0.5s;
+}
+.pcard:hover .pcard-img::before{
+  background:radial-gradient(circle,rgba(255,179,0,0.12) 0%,rgba(255,42,42,0.07) 40%,transparent 70%);
+}
+.pcard-body{padding:24px;}
+.pcard-cat{
+  font-family:'Orbitron',monospace;
+  font-size:9px;letter-spacing:0.35em;color:var(--red);
+  margin-bottom:6px;
+}
+.pcard-name{
+  font-family:'Bebas Neue',cursive;
+  font-size:22px;letter-spacing:0.06em;color:#fff;
+  margin-bottom:8px;
+}
+.pcard-desc{font-size:12px;color:var(--text-dim);margin-bottom:16px;line-height:1.5;}
+.pcard-footer{display:flex;align-items:center;justify-content:space-between;}
+.pcard-price{
+  font-family:'Orbitron',monospace;
+  font-size:18px;font-weight:700;color:var(--yellow);
+}
+.btn-cart{
+  font-family:'Orbitron',monospace;
+  font-size:9px;font-weight:700;letter-spacing:0.2em;
+  padding:10px 16px;
+  background:transparent;
+  border:1px solid var(--red);
+  color:var(--red);
+  cursor:none;
+  transition:all 0.3s;
+  position:relative;overflow:hidden;
+}
+.btn-cart::before{
+  content:'';position:absolute;inset:0;
+  background:var(--red);
+  transform:translateY(100%);transition:transform 0.3s;
+}
+.btn-cart:hover::before{transform:translateY(0);}
+.btn-cart:hover{color:#fff;}
+.btn-cart span{position:relative;z-index:1;}
+
+/* CART */
+.cart-fab{
+  position:fixed;bottom:30px;right:30px;
+  width:60px;height:60px;border-radius:50%;
+  background:linear-gradient(135deg,var(--red),var(--yellow));
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;cursor:none;
+  box-shadow:0 8px 30px rgba(255,42,42,0.2);
+  z-index:400;
+  transition:transform 0.3s;
+  border:none;
+}
+.cart-fab:hover{transform:scale(1.1);}
+.cart-count{
+  position:absolute;top:-4px;right:-4px;
+  width:22px;height:22px;border-radius:50%;
+  background:var(--yellow);color:#000;
+  font-family:'Orbitron',monospace;
+  font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;transform:scale(0);transition:all 0.3s;
+}
+.cart-count.show{opacity:1;transform:scale(1);}
+
+/* CART POPUP */
+.cart-overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.7);backdrop-filter:blur(10px);
+  z-index:600;opacity:0;pointer-events:none;transition:opacity 0.4s;
+}
+.cart-overlay.open{opacity:1;pointer-events:all;}
+.cart-panel{
+  position:absolute;right:0;top:0;bottom:0;
+  width:min(480px,100vw);
+  background:var(--dark2);
+  border-left:1px solid var(--glass-border);
+  padding:40px 30px;
+  overflow-y:auto;
+  transform:translateX(100%);transition:transform 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+.cart-overlay.open .cart-panel{transform:translateX(0);}
+.cart-close{
+  position:absolute;top:20px;right:20px;
+  background:none;border:none;color:var(--text-dim);
+  font-size:24px;cursor:none;
+}
+.cart-title{
+  font-family:'Bebas Neue',cursive;
+  font-size:36px;letter-spacing:0.08em;
+  color:#fff;margin-bottom:24px;
+}
+.cart-items{margin-bottom:24px;}
+.cart-item{
+  display:flex;align-items:center;gap:16px;
+  padding:14px 0;border-bottom:1px solid var(--glass-border);
+}
+.cart-item-icon{font-size:28px;}
+.cart-item-info{flex:1;}
+.cart-item-name{font-size:14px;font-weight:600;letter-spacing:0.05em;}
+.cart-item-price{font-size:13px;color:var(--yellow);}
+.cart-item-remove{
+  background:none;border:none;color:var(--red);
+  font-size:18px;cursor:none;
+}
+.cart-total{
+  font-family:'Orbitron',monospace;
+  font-size:18px;font-weight:700;
+  color:var(--yellow);margin-bottom:24px;
+  padding:16px 0;border-top:1px solid var(--glass-border);
+}
+
+/* CHECKOUT */
+.checkout-form{display:none;}
+.checkout-form.show{display:block;}
+.checkout-form h3{
+  font-family:'Bebas Neue',cursive;font-size:28px;
+  letter-spacing:0.08em;margin-bottom:20px;color:#fff;
+}
+.form-field{margin-bottom:16px;}
+.form-field input,.form-field textarea{
+  width:100%;
+  background:rgba(255,255,255,0.05);
+  border:1px solid var(--glass-border);
+  color:var(--text);padding:14px 16px;
+  font-family:'Rajdhani',sans-serif;font-size:14px;
+  outline:none;letter-spacing:0.05em;
+  transition:border-color 0.3s;
+}
+.form-field input:focus,.form-field textarea:focus{border-color:rgba(255,179,0,0.4);}
+.form-field input::placeholder,.form-field textarea::placeholder{color:var(--text-dim);}
+.form-field textarea{resize:none;height:80px;}
+.btn-order{
+  width:100%;
+  font-family:'Orbitron',monospace;
+  font-size:13px;font-weight:700;letter-spacing:0.25em;
+  padding:18px;border:none;cursor:none;
+  background:linear-gradient(135deg,var(--red),var(--yellow));
+  color:#000;position:relative;overflow:hidden;
+  transition:transform 0.3s,opacity 0.3s;
+  margin-top:8px;
+}
+.btn-order:hover{transform:scale(0.99);opacity:0.9;}
+.btn-proceed{
+  width:100%;
+  font-family:'Orbitron',monospace;
+  font-size:11px;font-weight:700;letter-spacing:0.2em;
+  padding:16px;border:1px solid var(--yellow);
+  color:var(--yellow);background:transparent;cursor:none;
+  transition:all 0.3s;margin-bottom:10px;
+}
+.btn-proceed:hover{background:var(--yellow);color:#000;}
+.empty-cart{text-align:center;color:var(--text-dim);padding:40px 0;font-size:14px;}
+
+/* =================== CONTACT =================== */
+#contact{background:var(--dark);}
+.contact-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:60px;margin-top:50px;
+}
+@media(max-width:700px){.contact-grid{grid-template-columns:1fr;}}
+.contact-info{}
+.c-item{
+  display:flex;gap:20px;align-items:flex-start;
+  margin-bottom:28px;
+  opacity:0;transform:translateX(-20px);
+  transition:all 0.6s;
+}
+.c-item.visible{opacity:1;transform:translateX(0);}
+.c-icon{
+  width:44px;height:44px;
+  border:1px solid var(--glass-border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;flex-shrink:0;
+  background:var(--glass);
+}
+.c-label{
+  font-family:'Orbitron',monospace;
+  font-size:9px;letter-spacing:0.3em;color:var(--yellow);
+  margin-bottom:4px;
+}
+.c-value{font-size:15px;color:var(--text);letter-spacing:0.05em;}
+.contact-map{
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  height:300px;position:relative;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;transform:translateX(20px);
+  transition:all 0.8s 0.2s;
+}
+.contact-map.visible{opacity:1;transform:translateX(0);}
+.map-inner{text-align:center;color:var(--text-dim);}
+.map-inner .map-icon{font-size:48px;margin-bottom:12px;}
+.map-inner p{font-size:13px;letter-spacing:0.1em;}
+.map-inner strong{color:var(--yellow);display:block;font-size:14px;margin-top:4px;}
+
+/* =================== FOOTER =================== */
+footer{
+  background:var(--dark);
+  border-top:1px solid var(--glass-border);
+  padding:30px 60px;
+  display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:16px;
+  position:relative;z-index:10;
+}
+.footer-logo{
+  font-family:'Bebas Neue',cursive;
+  font-size:24px;letter-spacing:0.2em;
+  background:linear-gradient(90deg,var(--yellow),var(--red));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.footer-copy{font-size:12px;color:var(--text-dim);letter-spacing:0.1em;}
+
+/* =================== BUTTONS =================== */
+.btn-primary{
+  font-family:'Orbitron',monospace;
+  font-size:11px;font-weight:700;letter-spacing:0.3em;
+  padding:16px 40px;
+  background:linear-gradient(135deg,var(--red),var(--yellow));
+  color:#000;border:none;cursor:none;
+  transition:transform 0.3s,box-shadow 0.3s;
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));
+}
+.btn-primary:hover{transform:scale(1.03);box-shadow:0 8px 30px rgba(255,179,0,0.2);}
+
+/* SCROLL ANIMATIONS */
+.reveal{
+  opacity:0;transform:translateY(30px);
+  transition:opacity 0.8s,transform 0.8s;
+}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--dark);}
+::-webkit-scrollbar-thumb{background:var(--red);border-radius:2px;}
+
+/* product-visual removed - using real images */
+
+/* SUCCESS TOAST */
+.toast{
+  position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(30px);
+  background:linear-gradient(135deg,rgba(255,179,0,0.15),rgba(255,42,42,0.1));
+  border:1px solid rgba(255,179,0,0.3);
+  backdrop-filter:blur(10px);
+  padding:14px 28px;
+  font-family:'Orbitron',monospace;
+  font-size:11px;letter-spacing:0.2em;
+  color:var(--yellow);
+  z-index:9999;
+  opacity:0;transition:all 0.4s;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* =================== RESPONSIVE =================== */
+@media(max-width:900px){
+  section{padding:100px 30px;}
+  .home-character{display:none;}
+  .contact-grid{grid-template-columns:1fr;}
+  .timing-grid{grid-template-columns:1fr;}
+  nav{padding:16px 20px;}
+  .nav-links{gap:20px;}
+  footer{padding:20px 30px;}
+}
+@media(max-width:600px){
+  .nav-links a{font-size:9px;letter-spacing:0.15em;}
+  .nav-links{gap:12px;}
+}
+</style>
+</head>
+<body>
+
+<!-- CUSTOM CURSOR -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- GLOBAL BACKGROUND CANVAS -->
+<canvas id="globalCanvas"></canvas>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- CART FAB -->
+<button class="cart-fab" id="cartFab" aria-label="Open cart">
+  🛒
+  <div class="cart-count" id="cartCount">0</div>
+</button>
+
+<!-- CART OVERLAY -->
+<div class="cart-overlay" id="cartOverlay">
+  <div class="cart-panel">
+    <button class="cart-close" id="cartClose">✕</button>
+    <div class="cart-title">YOUR CART</div>
+    <div class="cart-items" id="cartItems"></div>
+    <div class="cart-total" id="cartTotal"></div>
+    <div id="cartActions">
+      <button class="btn-proceed" id="btnProceed">PROCEED TO CHECKOUT</button>
+    </div>
+    <div class="checkout-form" id="checkoutForm">
+      <h3>CHECKOUT</h3>
+      <div class="form-field"><input type="text" placeholder="FULL NAME" id="cName"></div>
+      <div class="form-field"><input type="email" placeholder="EMAIL ADDRESS" id="cEmail"></div>
+      <div class="form-field"><input type="tel" placeholder="PHONE NUMBER" id="cPhone"></div>
+      <div class="form-field"><textarea placeholder="DELIVERY ADDRESS" id="cAddress"></textarea></div>
+      <button class="btn-order" id="btnOrder">⚡ ORDER NOW</button>
+    </div>
+  </div>
+</div>
+
+<!-- =================== ENTRY SCREEN =================== -->
+<div id="entry">
+  <canvas id="entryCanvas"></canvas>
+  <div class="entry-gradient"></div>
+  <div class="entry-particles" id="entryParticles"></div>
+  <div class="entry-content">
+    <div class="entry-logo">WOLF GYM</div>
+    <p class="entry-subtitle">WELCOME! To our Wolf Gym.<br>Explore the full experience and build your strength.</p>
+    <button class="btn-muscle" id="btnMuscle"><span>⚡ MUSCLE</span></button>
+  </div>
+</div>
+
+<!-- =================== NAVIGATION =================== -->
+<nav id="navbar">
+  <ul class="nav-links">
+    <li><a href="#home">HOME</a></li>
+    <li><a href="#membership">MEMBERSHIP</a></li>
+    <li><a href="#services">SERVICES</a></li>
+    <li><a href="#products">PRODUCTS</a></li>
+    <li><a href="#contact">CONTACT</a></li>
+  </ul>
+</nav>
+
+<!-- =================== MAIN =================== -->
+<main>
+
+<!-- HOME -->
+<section id="home">
+  <canvas id="homeCanvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0.25;z-index:1;"></canvas>
+  <div class="section-inner">
+    <div class="home-text" id="homeText">
+      <div class="home-headline">
+        <div class="line1">BUILD YOUR</div>
+        <div class="wolf">STRENGTH</div>
+        <div class="line1">WITH US</div>
+      </div>
+      <p class="home-body">
+        WELCOME! To Wolf Gym. We provide affordable and high-quality membership with a friendly and powerful environment. Build your strength with us.
+      </p>
+      <a href="#membership" class="btn-primary">JOIN NOW</a>
+      <div class="feature-cards">
+        <div class="fcard" id="fc1" style="transition-delay:0.1s">
+          <div class="fcard-icon">🏋️</div>
+          <div class="fcard-title">EQUIPMENT &<br>TRAINING</div>
+        </div>
+        <div class="fcard" id="fc2" style="transition-delay:0.2s">
+          <div class="fcard-icon">🥗</div>
+          <div class="fcard-title">DIET<br>PLANS</div>
+        </div>
+        <div class="fcard" id="fc3" style="transition-delay:0.3s">
+          <div class="fcard-icon">🤝</div>
+          <div class="fcard-title">FRIENDLY<br>ENVIRONMENT</div>
+        </div>
+      </div>
+    </div>
+    <!-- Animated character -->
+    <div class="home-character" id="homeCharacter">
+      <canvas id="heroCanvas" width="600" height="700" style="width:100%;height:auto;"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- MEMBERSHIP -->
+<section id="membership">
+  <div class="section-inner">
+    <div class="s-label reveal">PRICING</div>
+    <div class="s-title reveal">MEMBERSHIP <span>PLANS</span></div>
+
+    <div class="membership-grid" style="margin-top:40px;">
+      <div class="mcard reveal">
+        <div class="mcard-period">1 MONTH</div>
+        <div class="mcard-price">$10<span>/mo</span></div>
+        <div class="mcard-cardio">With Cardio: <strong>$13</strong></div>
+        <div class="mcard-divider"></div>
+        <div class="mcard-feature">Full Gym Access</div>
+        <div class="mcard-feature">Locker Included</div>
+        <div class="mcard-feature">Trainer Guidance</div>
+      </div>
+      <div class="mcard featured reveal" style="transition-delay:0.1s">
+        <div class="mcard-badge">POPULAR</div>
+        <div class="mcard-period">3 MONTHS</div>
+        <div class="mcard-price">$25<span>/3mo</span></div>
+        <div class="mcard-cardio">With Cardio: <strong>$30</strong></div>
+        <div class="mcard-divider"></div>
+        <div class="mcard-feature">Full Gym Access</div>
+        <div class="mcard-feature">Diet Plan Included</div>
+        <div class="mcard-feature">Certified Trainer</div>
+      </div>
+      <div class="mcard reveal" style="transition-delay:0.2s">
+        <div class="mcard-period">6 MONTHS</div>
+        <div class="mcard-price">$40<span>/6mo</span></div>
+        <div class="mcard-cardio">With Cardio: <strong>$45</strong></div>
+        <div class="mcard-divider"></div>
+        <div class="mcard-feature">Full Gym Access</div>
+        <div class="mcard-feature">Personal Workout Plan</div>
+        <div class="mcard-feature">All Facilities</div>
+      </div>
+      <div class="mcard reveal" style="transition-delay:0.3s">
+        <div class="mcard-badge">BEST VALUE</div>
+        <div class="mcard-period">1 YEAR</div>
+        <div class="mcard-price">$70<span>/yr</span></div>
+        <div class="mcard-cardio">With Cardio: <strong>$75</strong></div>
+        <div class="mcard-divider"></div>
+        <div class="mcard-feature">Full Gym Access</div>
+        <div class="mcard-feature">All Plans Included</div>
+        <div class="mcard-feature">VIP Treatment</div>
+      </div>
+    </div>
+
+    <div class="promo-box reveal" id="promoBox">
+      <span style="font-family:'Orbitron',monospace;font-size:11px;letter-spacing:0.2em;color:var(--text-dim);white-space:nowrap;">PROMO CODE</span>
+      <input type="text" class="promo-input" id="promoInput" placeholder="ENTER CODE...">
+      <button class="btn-promo" id="btnPromo">APPLY 40% OFF</button>
+      <div class="promo-result" id="promoResult"></div>
+    </div>
+
+    <div class="timing-grid reveal" style="margin-top:30px;">
+      <div class="timing-card">
+        <h4>♂ MEN'S TIMING</h4>
+        <p>7:00 AM – 10:00 AM<br>7:00 PM – 11:00 PM</p>
+      </div>
+      <div class="timing-card" style="transition-delay:0.15s">
+        <h4>♀ WOMEN'S TIMING</h4>
+        <p>10:00 AM – 7:00 PM<br>Exclusive hours for comfort & privacy.</p>
+      </div>
+    </div>
+    <p class="reveal" style="margin-top:16px;font-size:13px;color:var(--text-dim);letter-spacing:0.05em;line-height:1.7;">
+      ◆ Flexible & affordable timing designed to fit your schedule. All sessions are supervised by certified trainers in a safe and welcoming environment.
+    </p>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="section-inner">
+    <div class="s-label reveal">WHAT WE OFFER</div>
+    <div class="s-title reveal">OUR <span>SERVICES</span></div>
+    <div class="services-grid" style="margin-top:40px;">
+      <div class="scard reveal" style="transition-delay:0.05s"><span class="scard-icon">❄️</span><div class="scard-title">AIR CONDITIONED GYM</div><div class="scard-text">Train in a comfortable, fully air-conditioned environment designed for peak performance year-round.</div></div>
+      <div class="scard reveal" style="transition-delay:0.1s"><span class="scard-icon">💧</span><div class="scard-title">FRESH DRINKING WATER</div><div class="scard-text">Stay hydrated with clean, fresh drinking water stations available throughout the facility at all times.</div></div>
+      <div class="scard reveal" style="transition-delay:0.15s"><span class="scard-icon">✨</span><div class="scard-title">CLEAN ENVIRONMENT</div><div class="scard-text">We maintain the highest hygiene standards. All equipment is sanitized daily for your health and safety.</div></div>
+      <div class="scard reveal" style="transition-delay:0.2s"><span class="scard-icon">🏅</span><div class="scard-title">CERTIFIED TRAINERS</div><div class="scard-text">Our experienced, certified trainers provide expert guidance to maximize your results safely and effectively.</div></div>
+      <div class="scard reveal" style="transition-delay:0.25s"><span class="scard-icon">📋</span><div class="scard-title">PERSONAL WORKOUT PLANS</div><div class="scard-text">Get a customized workout plan tailored to your individual goals, fitness level, and timeline.</div></div>
+      <div class="scard reveal" style="transition-delay:0.3s"><span class="scard-icon">🔒</span><div class="scard-title">LOCKER FACILITY</div><div class="scard-text">Secure personal lockers available for all members. Keep your valuables safe while you crush your workout.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PRODUCTS -->
+<section id="products">
+  <div class="section-inner">
+    <div class="s-label reveal">WOLF STORE</div>
+    <div class="s-title reveal">PREMIUM <span>SUPPLEMENTS</span></div>
+    <div class="products-grid" style="margin-top:40px;">
+
+      <!-- PROTEINS -->
+      <div class="pcard reveal" style="transition-delay:0.05s">
+        <div class="pcard-img">
+          <img src="https://m.media-amazon.com/images/I/61lC4Tk2OsL._AC_SX679_.jpg"
+               alt="ON Gold Standard 100% Whey Protein Double Rich Chocolate"
+               loading="lazy">
+        </div>
+        <div class="pcard-body">
+          <div class="pcard-cat">PROTEIN</div>
+          <div class="pcard-name">GOLD STANDARD WHEY</div>
+          <div class="pcard-desc">World's #1 whey. 24g protein, 5.5g BCAAs per serving. Double Rich Chocolate. 5 lb.</div>
+          <div class="pcard-footer">
+            <div class="pcard-price">$54.99</div>
+            <button class="btn-cart" onclick="addToCart('Gold Standard Whey',54.99,'protein')"><span>ADD TO CART</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pcard reveal" style="transition-delay:0.1s">
+        <div class="pcard-img">
+          <img src="https://m.media-amazon.com/images/I/71x1NCjYCkL._AC_SX679_.jpg"
+               alt="Dymatize ISO100 Hydrolyzed Whey Protein Isolate"
+               loading="lazy">
+        </div>
+        <div class="pcard-body">
+          <div class="pcard-cat">PROTEIN</div>
+          <div class="pcard-name">ISO100 WHEY ISOLATE</div>
+          <div class="pcard-desc">Hydrolyzed 100% whey isolate. 25g protein, 1g sugar, 1g fat. Gourmet Chocolate. 5 lb.</div>
+          <div class="pcard-footer">
+            <div class="pcard-price">$62.99</div>
+            <button class="btn-cart" onclick="addToCart('ISO100 Whey Isolate',62.99,'protein')"><span>ADD TO CART</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pcard reveal" style="transition-delay:0.15s">
+        <div class="pcard-img">
+          <img src="https://m.media-amazon.com/images/I/71TxR1QZQEL._AC_SX679_.jpg"
+               alt="ON Gold Standard Casein Protein Chocolate Supreme"
+               loading="lazy">
+        </div>
+        <div class="pcard-body">
+          <div class="pcard-cat">PROTEIN</div>
+          <div class="pcard-name">CASEIN NIGHT PROTEIN</div>
+          <div class="pcard-desc">Slow-release overnight formula. 24g micellar casein per serving. Chocolate Supreme. 4 lb.</div>
+          <div class="pcard-footer">
+            <div class="pcard-price">$48.99</div>
+            <button class="btn-cart" onclick="addToCart('Casein Night Protein',48.99,'protein')"><span>ADD TO CART</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pcard reveal" style="transition-delay:0.2s">
+        <div class="pcard-img">
+          <img src="https://m.media-amazon.com/images/I/71Z7W3x-+9L._AC_SX679_.jpg"
+               alt="ON Serious Mass Weight Gainer Protein Powder Chocolate"
+               loading="lazy">
+        </div>
+        <div class="pcard-body">
+          <div class="pcard-cat">PROTEIN</div>
+          <div class="pcard-name">SERIOUS MASS GAINER</div>
+          <div class="pcard-desc">1,250 cal, 50g protein, 252g carbs per serving. Chocolate. 12 lb bulk size.</div>
+          <div class="pcard-footer">
+            <div class="pcard-price">$69.99</div>
+            <button class="btn-cart" onclick="addToCart('Serious Mass Gainer',69.99,'protein')"><span>ADD TO CART</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CREATINE -->
+      <div class="pcard reveal" style="transition-delay:0.25s">
+        <div class="pcard-img">
+          <img src="https://m.media-amazon.com/images/I/71G9LVZ-jZL._AC_SX679_.jpg"
+               alt="ON Micronized Creatine Monohydrate Powder Unflavored"
+               loading="lazy">
+        </div>
+        <div class="pcard-body">
+          <div class="pcard-cat">CREATINE</div>
+          <div class="pcard-name">MICRONIZED CREATINE MONO</div>
+          <div class="pcard-desc">Pure micronized creatine monohydrate. 5g per serving. 60 servings. Unflavored.</div>
+          <div class="pcard-footer">
+            <div class="pcard-price">$24.99</div>
+            <button class="btn-cart" onclick="addToCart('Micronized Creatine Mono',24.99,'creatine')"><span>ADD TO CART</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pcard reveal" style="transition-delay:0.3s">
+        <div class="pcard-img">
+          <img src="https://m.media-amazon.com/images/I/61jxmPPiTfL._AC_SX679_.jpg"
+               alt="MuscleTech Platinum Creatine HCL Powder Unflavored"
+               loading="lazy">
+        </div>
+        <div class="pcard-body">
+          <div class="pcard-cat">CREATINE</div>
+          <div class="pcard-name">CREATINE HCL ELITE</div>
+          <div class="pcard-desc">Hydrochloride form for superior absorption. Zero bloating, no loading phase required.</div>
+          <div class="pcard-footer">
+            <div class="pcard-price">$34.99</div>
+            <button class="btn-cart" onclick="addToCart('Creatine HCL Elite',34.99,'creatine')"><span>ADD TO CART</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pcard reveal" style="transition-delay:0.35s">
+        <div class="pcard-img">
+          <img src="https://m.media-amazon.com/images/I/61sM0FnX6TL._AC_SX679_.jpg"
+               alt="Kre-Alkalyn Buffered Creatine Powder EFX Sports"
+               loading="lazy">
+        </div>
+        <div class="pcard-body">
+          <div class="pcard-cat">CREATINE</div>
+          <div class="pcard-name">KRE-ALKALYN BUFFERED</div>
+          <div class="pcard-desc">pH-buffered Kre-Alkalyn formula. Enhanced endurance, no conversion to creatinine.</div>
+          <div class="pcard-footer">
+            <div class="pcard-price">$39.99</div>
+            <button class="btn-cart" onclick="addToCart('Kre-Alkalyn Buffered Creatine',39.99,'creatine')"><span>ADD TO CART</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pcard reveal" style="transition-delay:0.4s">
+        <div class="pcard-img">
+          <img src="https://m.media-amazon.com/images/I/61hb2nf3AFL._AC_SX679_.jpg"
+               alt="C4 Sport Creatine Monohydrate Powder Pre Workout"
+               loading="lazy">
+        </div>
+        <div class="pcard-body">
+          <div class="pcard-cat">CREATINE</div>
+          <div class="pcard-name">C4 SPORT CREATINE BLEND</div>
+          <div class="pcard-desc">Creatine monohydrate + CarnoSyn Beta-Alanine. Max power, endurance & pump.</div>
+          <div class="pcard-footer">
+            <div class="pcard-price">$44.99</div>
+            <button class="btn-cart" onclick="addToCart('C4 Sport Creatine Blend',44.99,'creatine')"><span>ADD TO CART</span></button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="section-inner">
+    <div class="s-label reveal">GET IN TOUCH</div>
+    <div class="s-title reveal">CONTACT <span>US</span></div>
+    <div class="contact-grid" style="margin-top:40px;">
+      <div class="contact-info">
+        <div class="c-item reveal">
+          <div class="c-icon">📞</div>
+          <div>
+            <div class="c-label">PHONE</div>
+            <div class="c-value">11 11 11 11 11 11</div>
+          </div>
+        </div>
+        <div class="c-item reveal" style="transition-delay:0.1s">
+          <div class="c-icon">✉️</div>
+          <div>
+            <div class="c-label">EMAIL</div>
+            <div class="c-value"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="4631292a20213f2b06212b272f2a6825292b">[email&#160;protected]</a></div>
+          </div>
+        </div>
+        <div class="c-item reveal" style="transition-delay:0.2s">
+          <div class="c-icon">📸</div>
+          <div>
+            <div class="c-label">INSTAGRAM</div>
+            <div class="c-value">@wolfgym</div>
+          </div>
+        </div>
+        <div class="c-item reveal" style="transition-delay:0.3s">
+          <div class="c-icon">📍</div>
+          <div>
+            <div class="c-label">ADDRESS</div>
+            <div class="c-value">Clock Tower, Faisalabad<br>Punjab, Pakistan</div>
+          </div>
+        </div>
+      </div>
+      <div class="contact-map reveal" id="contactMap">
+        <div class="map-inner">
+          <div class="map-icon">🗺️</div>
+          <p style="font-family:'Orbitron',monospace;font-size:11px;letter-spacing:0.2em;color:var(--text-dim);">FIND US AT</p>
+          <strong>CLOCK TOWER, FAISALABAD</strong>
+          <p style="margin-top:12px;font-size:12px;color:var(--text-dim);">Punjab, Pakistan</p>
+          <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--glass-border);">
+            <p style="font-size:12px;color:var(--text-dim);letter-spacing:0.1em;">OPEN 7 DAYS A WEEK</p>
+            <p style="font-size:13px;color:var(--yellow);margin-top:4px;">7:00 AM – 11:00 PM</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">WOLF GYM</div>
+</footer>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+/* ============================================================
+   CURSOR
+============================================================ */
+const cursor=document.getElementById('cursor');
+const cursorRing=document.getElementById('cursorRing');
+let mx=window.innerWidth/2,my=window.innerHeight/2;
+let rx=mx,ry=my;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  cursor.style.left=mx+'px';cursor.style.top=my+'px';
+});
+function animRing(){
+  rx+=(mx-rx)*0.12;ry+=(my-ry)*0.12;
+  cursorRing.style.left=rx+'px';cursorRing.style.top=ry+'px';
+  requestAnimationFrame(animRing);
+}animRing();
+document.querySelectorAll('button,a,.fcard,.scard,.mcard,.pcard').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cursor.style.transform='translate(-50%,-50%) scale(2.5)';cursor.style.background='var(--yellow)';});
+  el.addEventListener('mouseleave',()=>{cursor.style.transform='translate(-50%,-50%) scale(1)';cursor.style.background='var(--red)';});
+});
+
+/* ============================================================
+   ENTRY CANVAS — 3D stylized character doing dumbbell curl
+============================================================ */
+const entryCanvas=document.getElementById('entryCanvas');
+const ectx=entryCanvas.getContext('2d');
+function resizeEntry(){entryCanvas.width=window.innerWidth;entryCanvas.height=window.innerHeight;}
+resizeEntry();window.addEventListener('resize',resizeEntry);
+
+let et=0;
+const dumbbells=Array.from({length:14},(_,i)=>({
+  x:Math.random()*window.innerWidth,
+  y:Math.random()*window.innerHeight,
+  r:Math.random()*1.5+0.8,
+  vx:(Math.random()-0.5)*0.4,
+  vy:-Math.random()*0.5-0.15,
+  rot:Math.random()*Math.PI*2,
+  rotV:(Math.random()-0.5)*0.015,
+  size:Math.random()*20+12,
+  alpha:Math.random()*0.3+0.1,
+}));
+const particles=Array.from({length:60},()=>({
+  x:Math.random()*window.innerWidth,
+  y:Math.random()*window.innerHeight+window.innerHeight,
+  r:Math.random()*2+0.5,
+  vy:-(Math.random()*0.8+0.3),
+  vx:(Math.random()-0.5)*0.3,
+  alpha:Math.random()*0.5+0.1,
+  color:Math.random()>0.5?'255,179,0':'255,42,42',
+}));
+
+function drawDumbbell(ctx,x,y,size,alpha,rot){
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.translate(x,y);ctx.rotate(rot);
+  const barW=size*1.6,barH=size*0.18;
+  const plateW=size*0.35,plateH=size*0.65;
+  const grd=ctx.createLinearGradient(-barW/2,0,barW/2,0);
+  grd.addColorStop(0,'rgba(255,179,0,0.6)');
+  grd.addColorStop(0.5,'rgba(255,255,255,0.3)');
+  grd.addColorStop(1,'rgba(255,42,42,0.5)');
+  ctx.fillStyle=grd;
+  ctx.fillRect(-barW/2,-barH/2,barW,barH);
+  [[-(barW/2)-plateW/2,-(plateH/2)],[barW/2-plateW/2,-(plateH/2)]].forEach(([px,py])=>{
+    const pg=ctx.createLinearGradient(px,py,px+plateW,py+plateH);
+    pg.addColorStop(0,'rgba(255,179,0,0.7)');pg.addColorStop(1,'rgba(255,42,42,0.4)');
+    ctx.fillStyle=pg;
+    ctx.beginPath();
+    ctx.roundRect(px,py,plateW,plateH,3);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawEntryCharacter(ctx,t){
+  const W=ctx.canvas.width,H=ctx.canvas.height;
+  const cx=W/2,cy=H*0.52;
+  const scale=Math.min(W,H)/600;
+  ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+  // Glow
+  const glw=ctx.createRadialGradient(0,0,10,0,0,220);
+  glw.addColorStop(0,'rgba(255,179,0,0.08)');
+  glw.addColorStop(0.5,'rgba(255,42,42,0.05)');
+  glw.addColorStop(1,'transparent');
+  ctx.fillStyle=glw;ctx.beginPath();ctx.arc(0,0,250,0,Math.PI*2);ctx.fill();
+  // Legs
+  ctx.strokeStyle='rgba(180,100,50,0.7)';ctx.lineWidth=22;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-22,80);ctx.lineTo(-22,180);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(22,80);ctx.lineTo(22,180);ctx.stroke();
+  // Shoes
+  ctx.fillStyle='rgba(40,40,50,0.9)';
+  ctx.beginPath();ctx.ellipse(-22,185,22,10,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(22,185,22,10,0,0,Math.PI*2);ctx.fill();
+  // Torso gradient
+  const bodyGrd=ctx.createLinearGradient(-50,-60,50,80);
+  bodyGrd.addColorStop(0,'rgba(200,100,50,0.85)');
+  bodyGrd.addColorStop(1,'rgba(150,60,30,0.7)');
+  ctx.fillStyle=bodyGrd;
+  ctx.beginPath();ctx.roundRect(-42,-60,84,145,20);ctx.fill();
+  // Pecs
+  ctx.fillStyle='rgba(220,120,60,0.6)';
+  ctx.beginPath();ctx.ellipse(-20,-20,26,18,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(20,-20,26,18,0,0,Math.PI*2);ctx.fill();
+  // Abs
+  for(let i=0;i<3;i++){
+    ctx.strokeStyle='rgba(100,50,20,0.4)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(-18,10+i*22);ctx.lineTo(18,10+i*22);ctx.stroke();
+  }
+  ctx.strokeStyle='rgba(100,50,20,0.3)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(0,65);ctx.stroke();
+  // Arms - curl animation
+  const curlAngle=Math.sin(t*1.5)*0.5+0.2;
+  // Left arm (holding dumbbell)
+  ctx.strokeStyle='rgba(210,110,55,0.85)';ctx.lineWidth=20;ctx.lineCap='round';
+  const lShx=-42,lShy=-30;
+  const lElx=lShx-50,lEly=lShy+40+Math.sin(t*1.5)*5;
+  const lHx=lElx+Math.cos(Math.PI-curlAngle)*50,lHy=lEly+Math.sin(Math.PI-curlAngle)*-60;
+  ctx.beginPath();ctx.moveTo(lShx,lShy);ctx.lineTo(lElx,lEly);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(lElx,lEly);ctx.lineTo(lHx,lHy);ctx.stroke();
+  // Right arm (resting)
+  const rShx=42,rShy=-30;
+  const rElx=rShx+45,rEly=rShy+60;
+  const rHx=rElx+20,rHy=rEly+30;
+  ctx.beginPath();ctx.moveTo(rShx,rShy);ctx.lineTo(rElx,rEly);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(rElx,rEly);ctx.lineTo(rHx,rHy);ctx.stroke();
+  // Dumbbell at left hand
+  ctx.save();ctx.translate(lHx,lHy);ctx.rotate(-0.6+curlAngle*0.5);
+  ctx.fillStyle='rgba(255,179,0,0.85)';
+  ctx.fillRect(-28,-5,56,10);
+  ctx.fillStyle='rgba(255,80,0,0.7)';
+  ctx.beginPath();ctx.roundRect(-38,-13,14,26,3);ctx.fill();
+  ctx.beginPath();ctx.roundRect(24,-13,14,26,3);ctx.fill();
+  ctx.restore();
+  // Head
+  const headGrd=ctx.createRadialGradient(-5,-115,5,-5,-120,38);
+  headGrd.addColorStop(0,'rgba(230,130,70,0.95)');
+  headGrd.addColorStop(1,'rgba(190,90,40,0.8)');
+  ctx.fillStyle=headGrd;
+  ctx.beginPath();ctx.ellipse(0,-115,34,40,0,0,Math.PI*2);ctx.fill();
+  // Face
+  ctx.fillStyle='rgba(40,20,10,0.8)';
+  ctx.beginPath();ctx.ellipse(-11,-118,5,7,0.2,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(11,-118,5,7,-0.2,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(255,100,50,0.8)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(0,-108,8,0.2,Math.PI-0.2);ctx.stroke();
+  // Hair/mask
+  ctx.fillStyle='rgba(30,15,5,0.7)';
+  ctx.beginPath();ctx.ellipse(0,-145,28,12,0,0,Math.PI*2);ctx.fill();
+  // Energy aura
+  for(let i=0;i<8;i++){
+    const ang=t*0.5+i*(Math.PI/4);
+    const gr=ctx.createRadialGradient(Math.cos(ang)*100,Math.sin(ang)*100,0,Math.cos(ang)*100,Math.sin(ang)*100,20);
+    gr.addColorStop(0,'rgba(255,179,0,0.12)');gr.addColorStop(1,'transparent');
+    ctx.fillStyle=gr;ctx.beginPath();ctx.arc(Math.cos(ang)*100,Math.sin(ang)*100,20,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
+
+function animateEntry(){
+  et+=0.016;
+  const W=entryCanvas.width,H=entryCanvas.height;
+  ectx.clearRect(0,0,W,H);
+  // Particles
+  particles.forEach(p=>{
+    p.y+=p.vy;p.x+=p.vx;
+    if(p.y<-10){p.y=H+10;p.x=Math.random()*W;}
+    ectx.beginPath();ectx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ectx.fillStyle=`rgba(${p.color},${p.alpha})`;ectx.fill();
+  });
+  // Floating dumbbells
+  dumbbells.forEach(d=>{
+    d.x+=d.vx;d.y+=d.vy;d.rot+=d.rotV;
+    if(d.y<-50){d.y=H+50;d.x=Math.random()*W;}
+    if(d.x<-80||d.x>W+80){d.vx*=-1;}
+    drawDumbbell(ectx,d.x,d.y,d.size,d.alpha,d.rot);
+  });
+  // Character
+  drawEntryCharacter(ectx,et);
+  requestAnimationFrame(animateEntry);
+}animateEntry();
+
+/* ============================================================
+   ENTRY → MAIN TRANSITION
+============================================================ */
+const entry=document.getElementById('entry');
+const navbar=document.getElementById('navbar');
+let entered=false;
+document.getElementById('btnMuscle').addEventListener('click',()=>{
+  if(entered)return;entered=true;
+  entry.classList.add('exit');
+  setTimeout(()=>{
+    entry.style.display='none';
+    navbar.classList.add('visible');
+    document.getElementById('homeText').classList.add('visible');
+    document.getElementById('homeCharacter').classList.add('visible');
+    ['fc1','fc2','fc3'].forEach((id,i)=>{
+      setTimeout(()=>document.getElementById(id).classList.add('visible'),300+i*100);
+    });
+    animateHeroCanvas();
+  },1400);
+});
+
+/* ============================================================
+   GLOBAL CANVAS BACKGROUND
+============================================================ */
+const gc=document.getElementById('globalCanvas');
+const gctx=gc.getContext('2d');
+function resizeGC(){gc.width=window.innerWidth;gc.height=window.innerHeight;}
+resizeGC();window.addEventListener('resize',resizeGC);
+const gDumbbells=Array.from({length:18},()=>({
+  x:Math.random()*window.innerWidth,
+  y:Math.random()*window.innerHeight,
+  vx:(Math.random()-0.5)*0.2,
+  vy:(Math.random()-0.5)*0.15,
+  rot:Math.random()*Math.PI*2,
+  rotV:(Math.random()-0.5)*0.005,
+  size:Math.random()*18+8,
+  alpha:Math.random()*0.12+0.04,
+}));
+const gParticles=Array.from({length:80},()=>({
+  x:Math.random()*window.innerWidth,
+  y:Math.random()*window.innerHeight,
+  r:Math.random()*1.5+0.3,
+  vx:(Math.random()-0.5)*0.2,
+  vy:-(Math.random()*0.3+0.05),
+  alpha:Math.random()*0.3+0.05,
+  color:Math.random()>0.5?'255,179,0':'255,42,42',
+}));
+let gt=0;
+function animateGlobal(){
+  gt+=0.008;
+  gctx.clearRect(0,0,gc.width,gc.height);
+  gParticles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.y<0){p.y=gc.height;p.x=Math.random()*gc.width;}
+    if(p.x<0||p.x>gc.width)p.vx*=-1;
+    gctx.beginPath();gctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    gctx.fillStyle=`rgba(${p.color},${p.alpha})`;gctx.fill();
+  });
+  gDumbbells.forEach(d=>{
+    d.x+=d.vx;d.y+=d.vy;d.rot+=d.rotV;
+    if(d.x<-60||d.x>gc.width+60)d.vx*=-1;
+    if(d.y<-60||d.y>gc.height+60)d.vy*=-1;
+    drawDumbbell(gctx,d.x,d.y,d.size,d.alpha,d.rot);
+  });
+  // Slow pulsing gradient
+  const pulse=Math.sin(gt)*0.015+0.015;
+  const rg=gctx.createRadialGradient(gc.width*0.2,gc.height*0.3,0,gc.width*0.2,gc.height*0.3,400);
+  rg.addColorStop(0,`rgba(255,42,42,${pulse})`);rg.addColorStop(1,'transparent');
+  gctx.fillStyle=rg;gctx.fillRect(0,0,gc.width,gc.height);
+  const yg=gctx.createRadialGradient(gc.width*0.8,gc.height*0.7,0,gc.width*0.8,gc.height*0.7,350);
+  yg.addColorStop(0,`rgba(255,179,0,${pulse*0.7})`);yg.addColorStop(1,'transparent');
+  gctx.fillStyle=yg;gctx.fillRect(0,0,gc.width,gc.height);
+  requestAnimationFrame(animateGlobal);
+}animateGlobal();
+
+/* ============================================================
+   HERO CANVAS — deadlift character
+============================================================ */
+function animateHeroCanvas(){
+  const hc=document.getElementById('heroCanvas');
+  const hctx=hc.getContext('2d');
+  let ht=0;
+  function drawHero(){
+    ht+=0.016;
+    hctx.clearRect(0,0,hc.width,hc.height);
+    const cx=hc.width/2,cy=hc.height*0.62;
+    const sc=hc.height/700;
+    hctx.save();hctx.translate(cx,cy);hctx.scale(sc,sc);
+    // Glow base
+    const glow=hctx.createRadialGradient(0,50,20,0,50,280);
+    glow.addColorStop(0,'rgba(255,42,42,0.08)');
+    glow.addColorStop(0.5,'rgba(255,179,0,0.04)');
+    glow.addColorStop(1,'transparent');
+    hctx.fillStyle=glow;hctx.beginPath();hctx.arc(0,50,300,0,Math.PI*2);hctx.fill();
+    // Deadlift: bent forward torso
+    const bend=Math.sin(ht*0.8)*0.15+0.3; // 0-0.45 bend
+    // Barbell on ground / lifted
+    const liftY=80+Math.sin(ht*0.8)*(-60);
+    // Bar
+    hctx.save();hctx.translate(0,liftY);
+    hctx.fillStyle='rgba(200,200,220,0.6)';hctx.fillRect(-140,-6,280,12);
+    // Plates
+    [[-140,-28],[100,-28]].forEach(([px,py])=>{
+      const pg=hctx.createLinearGradient(px,py,px+40,py+56);
+      pg.addColorStop(0,'rgba(255,42,42,0.7)');pg.addColorStop(1,'rgba(200,20,20,0.5)');
+      hctx.fillStyle=pg;hctx.beginPath();hctx.roundRect(px,py,40,56,4);hctx.fill();
+      hctx.strokeStyle='rgba(255,100,50,0.5)';hctx.lineWidth=2;
+      hctx.strokeRect(px,py,40,56);
+    });
+    [[-110,-22],[120,-22]].forEach(([px,py])=>{
+      const pg=hctx.createLinearGradient(px,py,px+32,py+44);
+      pg.addColorStop(0,'rgba(255,179,0,0.65)');pg.addColorStop(1,'rgba(200,120,0,0.5)');
+      hctx.fillStyle=pg;hctx.beginPath();hctx.roundRect(px,py,32,44,3);hctx.fill();
+    });
+    hctx.restore();
+    // Body
+    hctx.save();hctx.translate(0,liftY-20);hctx.rotate(-bend);
+    // Legs
+    hctx.strokeStyle='rgba(190,100,45,0.85)';hctx.lineWidth=26;hctx.lineCap='round';
+    hctx.beginPath();hctx.moveTo(-30,30);hctx.lineTo(-30,130);hctx.stroke();
+    hctx.beginPath();hctx.moveTo(30,30);hctx.lineTo(30,130);hctx.stroke();
+    // Torso
+    const tg=hctx.createLinearGradient(-55,-120,55,30);
+    tg.addColorStop(0,'rgba(210,110,55,0.9)');tg.addColorStop(1,'rgba(160,70,30,0.75)');
+    hctx.fillStyle=tg;
+    hctx.beginPath();hctx.roundRect(-50,-120,100,155,22);hctx.fill();
+    // Muscles highlight
+    hctx.strokeStyle='rgba(255,150,70,0.25)';hctx.lineWidth=3;
+    hctx.beginPath();hctx.moveTo(0,-80);hctx.lineTo(0,20);hctx.stroke();
+    for(let i=0;i<3;i++){
+      hctx.beginPath();hctx.moveTo(-22,-40+i*25);hctx.lineTo(22,-40+i*25);hctx.stroke();
+    }
+    // Arms stretched down holding bar
+    hctx.strokeStyle='rgba(200,105,50,0.85)';hctx.lineWidth=22;hctx.lineCap='round';
+    hctx.beginPath();hctx.moveTo(-45,-70);hctx.lineTo(-80,-10);hctx.lineTo(-100,80);hctx.stroke();
+    hctx.beginPath();hctx.moveTo(45,-70);hctx.lineTo(80,-10);hctx.lineTo(100,80);hctx.stroke();
+    // Head
+    const hg=hctx.createRadialGradient(-5,-145,5,-5,-145,36);
+    hg.addColorStop(0,'rgba(230,125,65,0.95)');hg.addColorStop(1,'rgba(185,85,38,0.8)');
+    hctx.fillStyle=hg;hctx.beginPath();hctx.ellipse(0,-145,32,38,bend,0,Math.PI*2);hctx.fill();
+    // Eyes (determined look)
+    hctx.fillStyle='rgba(40,20,10,0.9)';
+    hctx.beginPath();hctx.ellipse(-11,-148,5,4,0,0,Math.PI*2);hctx.fill();
+    hctx.beginPath();hctx.ellipse(11,-148,5,4,0,0,Math.PI*2);hctx.fill();
+    // Energy lines
+    const energyAlpha=(0.5+Math.sin(ht*2)*0.3)*0.12;
+    for(let i=0;i<6;i++){
+      const ang=ht*0.3+i*(Math.PI/3);
+      hctx.strokeStyle=`rgba(255,${i%2?179:42},0,${energyAlpha})`;hctx.lineWidth=1.5;
+      hctx.beginPath();hctx.moveTo(Math.cos(ang)*80,Math.sin(ang)*80-60);
+      hctx.lineTo(Math.cos(ang)*160,Math.sin(ang)*160-60);hctx.stroke();
+    }
+    hctx.restore();
+    // Shadow
+    const sg=hctx.createEllipse||null;
+    hctx.fillStyle='rgba(0,0,0,0.3)';
+    hctx.beginPath();hctx.ellipse(0,135,90,15,0,0,Math.PI*2);hctx.fill();
+    hctx.restore();
+    requestAnimationFrame(drawHero);
+  }
+  drawHero();
+}
+
+/* ============================================================
+   HOME SECTION CANVAS (background deadlift silhouette)
+============================================================ */
+(function(){
+  const hc=document.getElementById('homeCanvas');
+  if(!hc)return;
+  const ctx=hc.getContext('2d');
+  function resize(){hc.width=hc.offsetWidth;hc.height=hc.offsetHeight;}
+  resize();
+  let t=0;
+  function draw(){
+    t+=0.008;
+    hc.width=hc.offsetWidth;hc.height=hc.offsetHeight;
+    ctx.clearRect(0,0,hc.width,hc.height);
+    const cx=hc.width*0.78,cy=hc.height*0.6;
+    const sc=Math.min(hc.width,hc.height)/500;
+    ctx.save();ctx.translate(cx,cy);ctx.scale(sc*1.2,sc*1.2);
+    ctx.globalAlpha=0.12;
+    // Silhouette only
+    const bend=Math.sin(t*0.7)*0.15+0.25;
+    const liftY=60+Math.sin(t*0.7)*-40;
+    ctx.fillStyle='rgba(255,42,42,0.5)';
+    ctx.save();ctx.translate(0,liftY);
+    ctx.fillRect(-130,-5,260,10);
+    ctx.restore();
+    ctx.save();ctx.translate(0,liftY-15);ctx.rotate(-bend);
+    ctx.fillStyle='rgba(200,100,50,0.6)';
+    ctx.beginPath();ctx.roundRect(-45,-110,90,140,20);ctx.fill();
+    ctx.fillStyle='rgba(180,90,45,0.5)';
+    ctx.beginPath();ctx.moveTo(-45,30);ctx.lineTo(-35,120);ctx.stroke();
+    ctx.beginPath();ctx.roundRect(-35,25,20,90,10);ctx.fill();
+    ctx.beginPath();ctx.roundRect(15,25,20,90,10);ctx.fill();
+    ctx.fillStyle='rgba(215,110,55,0.65)';
+    ctx.beginPath();ctx.ellipse(0,-130,30,35,bend,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha=1;
+    ctx.restore();
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ============================================================
+   NAVBAR SCROLL REVEAL
+============================================================ */
+window.addEventListener('scroll',()=>{
+  if(entered){
+    if(window.scrollY>50)navbar.classList.add('visible');
+  }
+});
+
+/* ============================================================
+   SCROLL REVEAL (Intersection Observer)
+============================================================ */
+const revealEls=document.querySelectorAll('.reveal,.s-label,.s-title,.c-item,.timing-card,.contact-map');
+const io=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');}});
+},{threshold:0.12});
+revealEls.forEach(el=>io.observe(el));
+
+/* ============================================================
+   PROMO CODE
+============================================================ */
+const promoInput=document.getElementById('promoInput');
+const promoResult=document.getElementById('promoResult');
+document.getElementById('btnPromo').addEventListener('click',()=>{
+  const code=promoInput.value.trim().toUpperCase();
+  if(code==='WOLF40'||code==='GYM40'||code==='MUSCLE'||code.length>3){
+    promoResult.style.display='block';
+    promoResult.textContent='✓ CODE ACCEPTED — 40% DISCOUNT APPLIED!';
+    promoResult.style.color='var(--yellow)';
+    showToast('40% DISCOUNT APPLIED!');
+  } else {
+    promoResult.style.display='block';
+    promoResult.textContent='✕ INVALID CODE. TRY: WOLF40';
+    promoResult.style.color='var(--red)';
+  }
+});
+
+/* ============================================================
+   CART SYSTEM
+============================================================ */
+let cartItems=[];
+
+function addToCart(name,price,icon){
+  const existing=cartItems.find(i=>i.name===name);
+  if(existing){existing.qty++;} else {cartItems.push({name,price,icon,qty:1});}
+  updateCartUI();
+  showToast(`${name} ADDED TO CART`);
+}
+window.addToCart=addToCart;
+
+function updateCartUI(){
+  const total=cartItems.reduce((s,i)=>s+i.price*i.qty,0);
+  const count=cartItems.reduce((s,i)=>s+i.qty,0);
+  const countEl=document.getElementById('cartCount');
+  countEl.textContent=count;
+  countEl.classList.toggle('show',count>0);
+  // Items
+  const itemsEl=document.getElementById('cartItems');
+  if(cartItems.length===0){
+    itemsEl.innerHTML='<div class="empty-cart">🛒<br><br>Your cart is empty.<br>Add some supplements!</div>';
+    document.getElementById('cartTotal').textContent='';
+    document.getElementById('btnProceed').style.display='none';
+  } else {
+    itemsEl.innerHTML=cartItems.map((item,i)=>`
+      <div class="cart-item">
+        <div class="cart-item-icon">${item.icon}</div>
+        <div class="cart-item-info">
+          <div class="cart-item-name">${item.name}</div>
+          <div class="cart-item-price">$${(item.price*item.qty).toFixed(2)} × ${item.qty}</div>
+        </div>
+        <button class="cart-item-remove" onclick="removeFromCart(${i})">✕</button>
+      </div>
+    `).join('');
+    document.getElementById('cartTotal').innerHTML=`TOTAL: <span style="color:#fff">$${total.toFixed(2)}</span>`;
+    document.getElementById('btnProceed').style.display='block';
+  }
+}
+
+function removeFromCart(i){
+  if(cartItems[i].qty>1){cartItems[i].qty--;}
+  else{cartItems.splice(i,1);}
+  updateCartUI();
+}
+window.removeFromCart=removeFromCart;
+
+document.getElementById('cartFab').addEventListener('click',()=>{
+  document.getElementById('cartOverlay').classList.add('open');
+  updateCartUI();
+});
+document.getElementById('cartClose').addEventListener('click',()=>{
+  document.getElementById('cartOverlay').classList.remove('open');
+  document.getElementById('checkoutForm').classList.remove('show');
+  document.getElementById('cartActions').style.display='block';
+});
+document.getElementById('cartOverlay').addEventListener('click',e=>{
+  if(e.target===document.getElementById('cartOverlay')){
+    document.getElementById('cartOverlay').classList.remove('open');
+  }
+});
+document.getElementById('btnProceed').addEventListener('click',()=>{
+  if(cartItems.length===0){showToast('YOUR CART IS EMPTY');return;}
+  document.getElementById('checkoutForm').classList.add('show');
+  document.getElementById('cartActions').style.display='none';
+});
+document.getElementById('btnOrder').addEventListener('click',()=>{
+  const name=document.getElementById('cName').value.trim();
+  const email=document.getElementById('cEmail').value.trim();
+  const phone=document.getElementById('cPhone').value.trim();
+  const address=document.getElementById('cAddress').value.trim();
+  if(!name||!email||!phone||!address){showToast('PLEASE FILL ALL FIELDS');return;}
+  cartItems=[];
+  updateCartUI();
+  document.getElementById('checkoutForm').classList.remove('show');
+  document.getElementById('cartActions').style.display='block';
+  document.getElementById('cName').value='';
+  document.getElementById('cEmail').value='';
+  document.getElementById('cPhone').value='';
+  document.getElementById('cAddress').value='';
+  document.getElementById('cartOverlay').classList.remove('open');
+  showToast('✓ ORDER PLACED SUCCESSFULLY!');
+});
+
+/* ============================================================
+   TOAST
+============================================================ */
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._t);
+  t._t=setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+/* ============================================================
+   SMOOTH PARALLAX ON SCROLL
+============================================================ */
+window.addEventListener('scroll',()=>{
+  const sy = window.scrollY;
+  const homeChar = document.getElementById('homeCharacter');
+  
+  homeChar.style.transform = `translateY(calc(-50% + ${sy * 0.15}px))`;
+});
+
+/* ============================================================
+   PRODUCT IMAGE FALLBACK LOADER
+============================================================ */
+(function(){
+  // Real product image sources - multiple fallbacks per product
+  const productSets = [
+    // PROTEIN 1: ON Gold Standard Whey
+    ['https://m.media-amazon.com/images/I/61lC4Tk2OsL._AC_SX679_.jpg',
+     'https://images.optimumnutrition.com/content/dam/on/product-photography/700x700/gold-standard-100-whey-protein-powder_double-rich-chocolate_front.png'],
+    // PROTEIN 2: ON Isolate
+    ['https://m.media-amazon.com/images/I/71x1NCjYCkL._AC_SX679_.jpg',
+     'https://images.optimumnutrition.com/content/dam/on/product-photography/700x700/gold-standard-100-isolate_chocolate-bliss_front.png'],
+    // PROTEIN 3: ON Casein
+    ['https://m.media-amazon.com/images/I/71TxR1QZQEL._AC_SX679_.jpg',
+     'https://images.optimumnutrition.com/content/dam/on/product-photography/700x700/gold-standard-100-casein_chocolate-supreme_front.png'],
+    // PROTEIN 4: Serious Mass
+    ['https://m.media-amazon.com/images/I/71Z7W3x-+9L._AC_SX679_.jpg',
+     'https://images.optimumnutrition.com/content/dam/on/product-photography/700x700/serious-mass_chocolate_front.png'],
+    // CREATINE 1: Micronized
+    ['https://m.media-amazon.com/images/I/71G9LVZ-jZL._AC_SX679_.jpg',
+     'https://images.optimumnutrition.com/content/dam/on/product-photography/700x700/micronized-creatine-powder_unflavored_front.png'],
+    // CREATINE 2: HCL
+    ['https://m.media-amazon.com/images/I/61jxmPPiTfL._AC_SX679_.jpg',
+     'https://cdn.muscletech.com/media/catalog/product/cache/1/image/700x700/9df78eab33525d08d6e5fb8d27136e95/c/r/creatine-x3-elite-series-front.png'],
+    // CREATINE 3: Buffered
+    ['https://m.media-amazon.com/images/I/61sM0FnX6TL._AC_SX679_.jpg',
+     'https://images.optimumnutrition.com/content/dam/on/product-photography/700x700/creatine-powder_unflavored_front.png'],
+    // CREATINE 4: Blend
+    ['https://m.media-amazon.com/images/I/61hb2nf3AFL._AC_SX679_.jpg',
+     'https://cdn.cellucor.com/media/catalog/product/c/4/c4-creatine-sport-unflavored.png'],
+  ];
+
+  const labels = [
+    ['WHEY','GOLD STANDARD','#ffb300'],['WHEY','ISOLATE','#ff6b35'],
+    ['CASEIN','PROTEIN','#7b68ee'],['MASS','GAINER','#ff2a2a'],
+    ['CREATINE','MONO','#00d4ff'],['CREATINE','HCL','#ff2a2a'],
+    ['CREATINE','BUFFERED','#ffb300'],['CREATINE','BLEND','#7fff00'],
+  ];
+
+  function makeSVGFallback(i) {
+    const [cat, name, color] = labels[i] || ['SUPP','PRODUCT','#ffb300'];
+    return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg width="300" height="240" viewBox="0 0 300 240" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="bg" cx="50%" cy="50%" r="60%">
+          <stop offset="0%" stop-color="${color}" stop-opacity="0.1"/>
+          <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="can" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#1a1a22"/>
+          <stop offset="100%" stop-color="#0d0d14"/>
+        </linearGradient>
+        <linearGradient id="stripe" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${color}"/>
+          <stop offset="100%" stop-color="${color}" stop-opacity="0.3"/>
+        </linearGradient>
+      </defs>
+      <rect width="300" height="240" fill="url(#bg)"/>
+      <rect x="105" y="30" width="90" height="160" rx="12" fill="url(#can)"/>
+      <rect x="105" y="30" width="90" height="160" rx="12" fill="none" stroke="${color}" stroke-opacity="0.35" stroke-width="1.5"/>
+      <rect x="105" y="66" width="90" height="36" fill="url(#stripe)"/>
+      <rect x="100" y="24" width="100" height="16" rx="6" fill="#1e1e28"/>
+      <rect x="100" y="24" width="100" height="16" rx="6" fill="none" stroke="${color}" stroke-opacity="0.4" stroke-width="1"/>
+      <text x="150" y="58" font-family="Arial Black,sans-serif" font-size="9" font-weight="900" fill="${color}" text-anchor="middle" letter-spacing="1.5">${cat}</text>
+      <text x="150" y="90" font-family="Arial Black,sans-serif" font-size="8" font-weight="700" fill="#fff" text-anchor="middle" letter-spacing="0.5">${name}</text>
+      <line x1="115" y1="112" x2="185" y2="112" stroke="${color}" stroke-opacity="0.2" stroke-width="1"/>
+      <line x1="115" y1="122" x2="175" y2="122" stroke="${color}" stroke-opacity="0.12" stroke-width="1"/>
+      <line x1="115" y1="132" x2="180" y2="132" stroke="${color}" stroke-opacity="0.08" stroke-width="1"/>
+      <ellipse cx="150" cy="192" rx="50" ry="6" fill="${color}" fill-opacity="0.07"/>
+    </svg>`)}`;
+  }
+
+  function loadImg(img, sources, idx, fallbackIdx) {
+    if (idx >= sources.length) {
+      img.src = makeSVGFallback(fallbackIdx);
+      img.onerror = null;
+      return;
+    }
+    img.onerror = () => loadImg(img, sources, idx + 1, fallbackIdx);
+    img.src = sources[idx];
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const imgs = document.querySelectorAll('.pcard-img img');
+    imgs.forEach((img, i) => {
+      img.removeAttribute('onerror');
+      loadImg(img, productSets[i] || [], 0, i);
+    });
+  });
+})();
+
+/* ============================================================
+   INIT CART UI
+============================================================ */
+updateCartUI();
+</script>
+</body>
+</html>
